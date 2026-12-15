@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="shopify-api-key" content="%SHOPIFY_API_KEY%">
+<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+<title>Pipeline clients</title>
+<style>
+  :root {
+    --text: #1f2633; --text-2: #4b5563; --muted: #8a919c; --border: #e5e7eb; --border-strong: #d1d5db;
+    --card: #fff; --bg: #f6f6f7; --info: #1d4ed8; --success: #15803d; --gold: #bb9a63; --warning: #a16207; --danger: #b42318;
+    --radius: 12px; --radius-sm: 8px; --shadow: 0 1px 2px rgba(16,24,40,.05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--text); font: 14px/1.45 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  .subtitle { margin: 4px 0 0; color: var(--text-2); }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border-strong); background: #fff; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  .btn-primary { background: #111; border-color: #111; color: #fff; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { padding: 16px 20px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .stat-label { display: block; color: var(--text-2); font-size: 13px; }
+  .stat-value { display: block; margin: 4px 0 2px; font-size: 26px; font-weight: 700; }
+  .stat-sub { color: var(--text-2); font-size: 12.5px; }
+  .filters { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end; padding: 18px 20px; margin-bottom: 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+  .field span { display: block; margin-bottom: 6px; color: var(--text-2); font-size: 13px; }
+  input, select { width: 100%; padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: #fff; font: inherit; color: var(--text); }
+  .msg { min-height: 0; margin: 0 0 10px; font-size: 13px; }
+  .msg:empty { display: none; }
+  .msg.ok { color: var(--success); } .msg.err { color: var(--danger); }
+  .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
+  .col { display: flex; flex-direction: column; min-width: 0; max-height: calc(100vh - 120px); background: #eef0f3; border: 1px solid var(--border); border-top: 3px solid var(--border-strong); border-radius: var(--radius); transition: background .15s, box-shadow .15s; }
+  .col.info { border-top-color: var(--info); } .col.success { border-top-color: var(--success); } .col.gold { border-top-color: var(--gold); }
+  .col.warning { border-top-color: var(--warning); } .col.danger { border-top-color: var(--danger); }
+  .col.over { background: #f6f0e5; box-shadow: inset 0 0 0 2px var(--gold); }
+  .col-head { display: flex; flex-direction: column; gap: 2px; padding: 11px 12px 9px; }
+  .col-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; }
+  .count { padding: 0 7px; border-radius: 999px; background: #fff; color: var(--text-2); font-size: 12px; font-weight: 600; }
+  .value { color: var(--text-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .cards { display: flex; flex-direction: column; gap: 8px; min-height: 60px; margin: 0; padding: 0 8px 8px; list-style: none; overflow-y: auto; }
+  .empty { padding: 18px 8px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); color: var(--muted); font-size: 12.5px; text-align: center; }
+  .card { display: flex; flex-direction: column; gap: 4px; padding: 10px 11px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow); cursor: grab; }
+  .card:hover { border-color: var(--border-strong); } .card:active { cursor: grabbing; }
+  .card.busy { opacity: .5; }
+  .name { color: var(--text); font-weight: 600; line-height: 1.3; text-decoration: none; overflow-wrap: anywhere; }
+  .name:hover { text-decoration: underline; }
+  .sub { color: var(--text-2); font-size: 12.5px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); font-size: 11.5px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { padding: 1px 7px; border-radius: 999px; background: #f1f2f4; color: var(--text-2); font-size: 11px; font-weight: 500; }
+  .move { margin-top: 4px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+  .help { margin-top: 14px; color: var(--text-2); font-size: 12.5px; }
+  .loading { padding: 40px; text-align: center; color: var(--text-2); }
+  @media (max-width: 760px) { body { padding: 14px; } .filters { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>Pipeline clients</h1>
+      <p class="subtitle">Suivez vos contacts professionnels du premier échange à la fidélisation.</p>
+    </div>
+    <button class="btn" id="export">⬇ Exporter (CSV)</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span class="stat-label">Contacts</span><span class="stat-value" id="s-contacts">–</span><span class="stat-sub" id="s-contacts-sub">Clients, pros et médecins</span></div>
+    <div class="stat"><span class="stat-label">Taux de conversion</span><span class="stat-value" id="s-rate">–</span><span class="stat-sub" id="s-rate-sub"></span></div>
+    <div class="stat"><span class="stat-label">CA moyen par client</span><span class="stat-value" id="s-avg">–</span><span class="stat-sub" id="s-avg-sub"></span></div>
+  </div>
+
+  <form class="filters" id="filters">
+    <label class="field"><span>Recherche</span><input type="search" id="f-q" placeholder="Nom, e-mail, société…"></label>
+    <label class="field"><span>Étiquette</span><select id="f-tag"><option value="">Toutes</option></select></label>
+    <label class="field"><span>Ville</span><select id="f-city"><option value="">Toutes</option></select></label>
+    <button type="button" class="btn" id="f-clear">Effacer</button>
+  </form>
+
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <div class="board" id="board"><div class="loading">Chargement des contacts…</div></div>
+
+  <p class="help">Glissez une carte vers une autre colonne, ou utilisez la liste « Étape » de la carte. L’étape est enregistrée dans Shopify
+    (étiquette <code>crm-…</code> de la fiche client) et se retrouve dans Clients → Segments « CRM — … ».</p>
+
+<script>
+/* Étapes : même ordre, mêmes couleurs que /admin/crm/ du site. */
+const STAGES = [
+  { key: "prospect", label: "Prospect", tone: "" },
+  { key: "qualifie", label: "Qualifié", tone: "info" },
+  { key: "client",   label: "Client",   tone: "success" },
+  { key: "fidele",   label: "Fidèle",   tone: "gold" },
+  { key: "inactif",  label: "Inactif",  tone: "warning" },
+  { key: "perdu",    label: "Perdu",    tone: "danger" },
+];
+const TAG_LABELS = { "eleve-jeuderm": "Élève JeuDerm", "medecin-meso": "Méso & peelings demandé" };
+const SHOWN_TAGS = Object.keys(TAG_LABELS);
+
+let contacts = [];
+const $ = (id) => document.getElementById(id);
+const dh = (n) => n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " DH";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* Appel direct à l'API Admin de Shopify (App Bridge, accès direct). */
+async function gql(query, variables) {
+  const res = await fetch("shopify:admin/api/2026-04/graphql.json", { method: "POST", body: JSON.stringify({ query, variables }) });
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors.map((e) => e.message).join(" ; "));
+  return json.data;
+}
+
+async function load() {
+  const q = STAGES.map((s) => `tag:'crm-${s.key}'`).join(" OR ");
+  let after = null, rows = [];
+  do {
+    const d = await gql(`query($q:String!,$after:String){ customers(first:250, after:$after, query:$q){
+      pageInfo{ hasNextPage endCursor }
+      nodes{ id legacyResourceId displayName email tags note numberOfOrders updatedAt
+             amountSpent{ amount } defaultAddress{ city company } lastOrder{ createdAt } } } }`, { q, after });
+    rows = rows.concat(d.customers.nodes);
+    after = d.customers.pageInfo.hasNextPage ? d.customers.pageInfo.endCursor : null;
+  } while (after);
+
+  contacts = rows.map((c) => {
+    const stageTag = c.tags.find((t) => t.startsWith("crm-"));
+    const profession = (c.note || "").match(/Profil\s*:\s*([^.|]+)/)?.[1]?.trim() || null;
+    const last = [c.updatedAt, c.lastOrder?.createdAt].filter(Boolean).sort().pop();
+    return {
+      id: c.id, legacyId: c.legacyResourceId, name: c.displayName, email: c.email || "",
+      company: c.defaultAddress?.company || null, city: c.defaultAddress?.city || null, profession,
+      stage: stageTag ? stageTag.slice(4) : "prospect", orders: Number(c.numberOfOrders || 0),
+      total: Number(c.amountSpent?.amount || 0), last: last ? new Date(last) : null,
+      tags: c.tags.filter((t) => SHOWN_TAGS.includes(t)).map((t) => TAG_LABELS[t]),
+    };
+  }).sort((a, b) => (b.last || 0) - (a.last || 0));
+
+  fillSelect($("f-city"), [...new Set(contacts.map((c) => c.city).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")));
+  fillSelect($("f-tag"), Object.values(TAG_LABELS));
+  render();
+}
+
+function fillSelect(sel, values) {
+  sel.length = 1;
+  values.forEach((v) => sel.add(new Option(v, v)));
+}
+
+function filtered() {
+  const q = $("f-q").value.trim().toLowerCase(), tag = $("f-tag").value, city = $("f-city").value;
+  return contacts.filter((c) =>
+    (!q || [c.name, c.email, c.company].join(" ").toLowerCase().includes(q)) &&
+    (!tag || c.tags.includes(tag)) && (!city || c.city === city));
+}
+
+function render() {
+  const list = filtered();
+  const clients = list.filter((c) => c.stage === "client" || c.stage === "fidele").length;
+  const buyers = list.filter((c) => c.orders > 0);
+  const avg = buyers.length ? buyers.reduce((s, c) => s + c.total, 0) / buyers.length : 0;
+  const isFiltered = $("f-q").value || $("f-tag").value || $("f-city").value;
+  $("s-contacts").textContent = list.length;
+  $("s-contacts-sub").textContent = isFiltered ? "Selon les filtres" : "Clients, pros et médecins";
+  $("s-rate").textContent = (list.length ? Math.round((clients / list.length) * 1000) / 10 : 0).toLocaleString("fr-FR") + " %";
+  $("s-rate-sub").textContent = `${clients} client(s) actif(s) ou fidèle(s)`;
+  $("s-avg").textContent = dh(avg);
+  $("s-avg-sub").textContent = `${buyers.length} contact(s) ayant commandé`;
+
+  $("board").innerHTML = STAGES.map((s) => {
+    const rows = list.filter((c) => c.stage === s.key);
+    const value = rows.reduce((t, c) => t + c.total, 0);
+    return `<section class="col ${s.tone}" data-stage="${s.key}">
+      <header class="col-head"><h2>${s.label} <span class="count">${rows.length}</span></h2><span class="value">${dh(value)}</span></header>
+      <ul class="cards">${rows.length ? rows.map((c) => card(c, s.key)).join("") : '<li class="empty">Aucun contact</li>'}</ul>
+    </section>`;
+  }).join("");
+}
+
+function card(c, stage) {
+  const sub = [c.company, c.profession].filter(Boolean).join(" · ");
+  const date = c.last ? c.last.toLocaleDateString("fr-FR") : "–";
+  return `<li class="card" draggable="true" data-id="${esc(c.id)}">
+    <a class="name" href="shopify://admin/customers/${esc(c.legacyId)}" target="_top" draggable="false">${esc(c.name)}</a>
+    ${sub ? `<span class="sub">${esc(sub)}</span>` : ""}
+    <span class="meta">${c.city ? `<span>${esc(c.city)}</span>` : ""}<span title="Dernière activité">Act. ${date}</span>
+      ${c.orders > 0 ? `<span title="Commandes · CA">${c.orders} cmd · ${dh(c.total)}</span>` : ""}</span>
+    ${c.tags.length ? `<span class="tags">${c.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</span>` : ""}
+    <select class="move" aria-label="Étape de ${esc(c.name)}">
+      ${STAGES.map((s) => `<option value="${s.key}"${s.key === stage ? " selected" : ""}>${s.key === stage ? s.label : "→ " + s.label}</option>`).join("")}
+    </select>
+  </li>`;
+}
+
+function setMsg(text, ok) {
+  const m = $("msg");
+  m.textContent = text;
+  m.className = "msg " + (ok ? "ok" : "err");
+}
+
+/* Changer d'étape : on retire l'ancienne étiquette crm-…, on ajoute la nouvelle. */
+async function move(id, to) {
+  const c = contacts.find((x) => x.id === id);
+  if (!c || c.stage === to) return;
+  const from = c.stage;
+  c.stage = to; render();
+  try {
+    const d = await gql(`mutation($id:ID!,$rm:[String!]!,$add:[String!]!){
+      r: tagsRemove(id:$id, tags:$rm){ userErrors{ message } }
+      a: tagsAdd(id:$id, tags:$add){ userErrors{ message } } }`,
+      { id, rm: STAGES.filter((s) => s.key !== to).map((s) => "crm-" + s.key), add: ["crm-" + to] });
+    const errs = [...d.r.userErrors, ...d.a.userErrors];
+    if (errs.length) throw new Error(errs[0].message);
+    const label = STAGES.find((s) => s.key === to).label;
+    setMsg(`${c.name} est maintenant à l’étape « ${label} ».`, true);
+    if (window.shopify?.toast) shopify.toast.show(`${c.name} → ${label}`);
+  } catch (e) {
+    c.stage = from; render();
+    setMsg("Le déplacement a échoué. Réessayez. (" + e.message + ")", false);
+  }
+}
+
+/* Glisser-déposer + liste « Étape ». */
+const board = $("board");
+board.addEventListener("change", (e) => {
+  if (e.target.classList.contains("move")) move(e.target.closest(".card").dataset.id, e.target.value);
+});
+board.addEventListener("dragstart", (e) => {
+  const li = e.target.closest?.(".card");
+  if (!li) return;
+  e.dataTransfer.setData("text/x-crm-contact", li.dataset.id);
+  e.dataTransfer.effectAllowed = "move";
+});
+board.addEventListener("dragover", (e) => {
+  const col = e.target.closest(".col");
+  if (!col || !e.dataTransfer.types.includes("text/x-crm-contact")) return;
+  e.preventDefault();
+  board.querySelectorAll(".col.over").forEach((c) => c !== col && c.classList.remove("over"));
+  col.classList.add("over");
+});
+board.addEventListener("dragleave", (e) => {
+  const col = e.target.closest(".col");
+  if (col && !col.contains(e.relatedTarget)) col.classList.remove("over");
+});
+board.addEventListener("drop", (e) => {
+  const col = e.target.closest(".col");
+  if (!col) return;
+  e.preventDefault();
+  col.classList.remove("over");
+  const id = e.dataTransfer.getData("text/x-crm-contact");
+  if (id) move(id, col.dataset.stage);
+});
+
+/* Filtres (instantanés) et export CSV. */
+["f-q", "f-tag", "f-city"].forEach((id) => $(id).addEventListener("input", render));
+$("f-clear").addEventListener("click", () => { $("filters").reset(); render(); });
+$("export").addEventListener("click", () => {
+  const head = ["Nom", "E-mail", "Société", "Profession", "Ville", "Étape", "Commandes", "CA (DH)"];
+  const lines = filtered().map((c) => [c.name, c.email, c.company, c.profession, c.city,
+    STAGES.find((s) => s.key === c.stage)?.label, c.orders, c.total.toFixed(2)]);
+  const csv = [head, ...lines].map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+  a.download = "pipeline-clients.csv";
+  a.click();
+});
+
+load().catch((e) => {
+  $("board").innerHTML = `<div class="loading">Impossible de charger les contacts : ${esc(e.message)}</div>`;
+});
+</script>
+</body>
+</html>
